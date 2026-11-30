@@ -167,7 +167,7 @@ limoni-voice/
 │   ├── notify/          # Desktop notifications
 │   └── ptt/             # System-wide push-to-talk (X11, portal, Win32, macOS)
 ├── screenshare/         # Screen sharing module (GPU Rec, FFmpeg, MPV)
-├── relay-server/        # Relay binary (thin wrapper over internal/relay)
+├── relay-server/        # Relay binary (thin wrapper over internal/relay) with the optional always-on room host
 ├── cmd/limoni-sign/     # ed25519 signing tool for release checksums
 └── scripts/             # Build & packaging scripts
 ```
@@ -388,6 +388,28 @@ Cloudflare Tunnel only carries **TCP/WebSocket**. When two peers cannot connect 
 | `RELAY_AUTH_TOKEN_FILE` | – | File with one accepted secret per line (`#` comments). Re-read on `SIGHUP` (`docker kill -s HUP limoni-relay`) and whenever it changes, so secrets rotate without a restart; open connections stay up |
 | `TRUST_PROXY` | `false` | Always trust `CF-Connecting-IP` / `X-Forwarded-For` (private-network proxies are trusted automatically) |
 | `LOG_FORMAT` / `LOG_LEVEL` | `json` / `info` | Structured logging options |
+| `RELAY_DEFAULT_ROOM` | – | Keep this room open from an invisible host inside the relay; everyone joins it with `--join <room>` (see below) |
+| `RELAY_DEFAULT_ROOM_NICK` | `Server` | Name the members see for that host |
+| `RELAY_DEFAULT_ROOM_RELAY` | this relay | Where the host registers the room: a relay URL, or `lan` for LAN discovery only |
+
+#### 🏠 Always-On Room (No Code Sharing)
+
+For a household or a small team the relay can keep **one room always open** from an invisible host, so nobody opens a room and passes its code around: everyone simply joins it. Clients stay as they are.
+
+```bash
+# .env — any name; both of you join it
+RELAY_DEFAULT_ROOM=home
+docker compose up -d
+```
+
+```bash
+limoni-voice --relay ws://192.168.1.100:27850/ws --join home
+```
+
+The host is a silent, muted member that admits joiners and rekeys as they come and go; it holds the room's key like any host, so the relay still cannot decrypt anything. `LOG_LEVEL=debug` shows its log lines (`msg=room`).
+
+> [!NOTE]
+> `--lan` clients find the room through LAN discovery, which needs the container on the host's network (`network_mode: host` in `docker-compose.yml`) so its discovery answers and UDP voice ports are reachable. With the default bridge network, relay clients still find the room through `--relay`, and only the traffic to and from the silent host is relayed; member-to-member audio stays direct. One Limoni node per network namespace can listen for discovery (UDP 45454): the relay logs a warning when another node on the machine has it.
 
 ---
 

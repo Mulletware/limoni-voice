@@ -17,6 +17,12 @@ services:
       # Boşsa WebSocket host adı + UDP_PORT duyurulur (tünel arkasında bu çalışmaz, istemci WebSocket'e düşer).
       - RELAY_UDP_PUBLIC_ADDR=${RELAY_UDP_PUBLIC_ADDR:-}
       - RELAY_AUTH_TOKEN=${RELAY_AUTH_TOKEN:-}
+      # Her zaman açık oda: RELAY_DEFAULT_ROOM=home yazın; herkes --join home ile katılır.
+      # --lan istemcileri de odayı bulur; bunun için servise network_mode: host ekleyin.
+      # RELAY_DEFAULT_ROOM_RELAY=lan ile oda yalnızca LAN'de duyurulur, röleye kaydolmaz.
+      - RELAY_DEFAULT_ROOM=${RELAY_DEFAULT_ROOM:-}
+      - RELAY_DEFAULT_ROOM_NICK=${RELAY_DEFAULT_ROOM_NICK:-}
+      - RELAY_DEFAULT_ROOM_RELAY=${RELAY_DEFAULT_ROOM_RELAY:-}
       # Özel ağdan (ör. cloudflared konteyneri) gelen proxy başlıklarına zaten güvenilir;
       # yalnızca röle önünde başka bir genel proxy varsa true yapın.
       - TRUST_PROXY=${TRUST_PROXY:-false}

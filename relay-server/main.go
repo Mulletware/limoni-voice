@@ -15,6 +15,11 @@
 //	TRUST_PROXY            "1" to always trust CF-Connecting-IP / X-Forwarded-For
 //	LOG_FORMAT             "json" (default) or "text"
 //	LOG_LEVEL              "debug", "info" (default), "warn", "error"
+//	RELAY_DEFAULT_ROOM     also keep this room open from an invisible host, so everyone joins
+//	                       (limoni-voice --join <room>) and nobody passes a code around
+//	RELAY_DEFAULT_ROOM_NICK  name the members see for that host (default "Server")
+//	RELAY_DEFAULT_ROOM_RELAY  where it registers the room: this relay on the loopback address
+//	                       (default), "lan" for LAN discovery only, or a relay URL
 package main
 
 import (
@@ -98,15 +103,54 @@ func main() {
 	}
 
 	httpServer := &http.Server{
-		Addr:              ":" + port,
 		Handler:           server.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-	logger.Info("Limoni Voice relay starting", "port", port)
-	if err := httpServer.ListenAndServe(); err != nil {
+	// The listener comes up first: the room host registers its room on this relay through
+	// the loopback address.
+	ln, err := net.Listen("tcp", ":"+port)
+	if err != nil {
+		logger.Error("listen failed", "port", port, "err", err)
+		os.Exit(1)
+	}
+	served := make(chan error, 1)
+	go func() { served <- httpServer.Serve(ln) }()
+	logger.Info("Limoni Voice relay listening", "addr", ln.Addr().String())
+
+	if room := strings.TrimSpace(os.Getenv("RELAY_DEFAULT_ROOM")); room != "" {
+		relayURL := headlessRelayURL(os.Getenv("RELAY_DEFAULT_ROOM_RELAY"), port)
+		token := ""
+		if relayURL != "" {
+			token = firstToken(tokens)
+		}
+		host, err := startHeadlessHost(headlessConfig{
+			Room:       room,
+			Nickname:   envOr("RELAY_DEFAULT_ROOM_NICK", "Server"),
+			RelayURL:   relayURL,
+			RelayToken: token,
+			Logger:     logger,
+		})
+		if err != nil {
+			logger.Error("room host failed", "err", err)
+			os.Exit(1)
+		}
+		defer host.Close()
+	}
+
+	if err := <-served; err != nil {
 		logger.Error("server failed", "err", err)
 		os.Exit(1)
 	}
+}
+
+// firstToken returns the first secret clients may present, or "" when the relay is public.
+func firstToken(tokens []string) string {
+	for _, t := range tokens {
+		if t = strings.TrimSpace(t); t != "" {
+			return t
+		}
+	}
+	return ""
 }
 
 func envOr(key, def string) string {
@@ -133,14 +177,7 @@ func newLogger() *slog.Logger {
 	return slog.New(slog.NewJSONHandler(os.Stdout, opts))
 }
 
-func hasToken(tokens []string) bool {
-	for _, t := range tokens {
-		if strings.TrimSpace(t) != "" {
-			return true
-		}
-	}
-	return false
-}
+func hasToken(tokens []string) bool { return firstToken(tokens) != "" }
 
 // readTokenFile returns the secrets listed in path, one per line.
 func readTokenFile(path string) ([]string, error) {
