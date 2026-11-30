@@ -271,7 +271,7 @@ go build -o limoni-voice .
 
 ### Docker ile Kendi Relay Sunucunuzu Barındırma
 
-Sunucu varsayılan olarak **27850** portunu kullanır (8080 gibi yaygın portlarla çakışmayı ve internet taramalarını engellemek için). İsteğe bağlı olarak `.env` dosyasından `PORT` değerini istediğiniz herhangi bir porta değiştirebilirsiniz.
+Sunucu varsayılan olarak **42069** portunu kullanır (8080 gibi yaygın portlarla çakışmayı ve internet taramalarını engellemek için). İsteğe bağlı olarak `.env` dosyasından `PORT` değerini istediğiniz herhangi bir porta değiştirebilirsiniz.
 
 Ayrıca yabancıların izinsiz kullanmasını engellemek için **Erişim Parolası / Token (`RELAY_AUTH_TOKEN`)** tanımlayabilirsiniz:
 
@@ -283,8 +283,8 @@ docker compose up -d
 
 # Yöntem 2: Standart Docker Komutu ile
 docker build -t limoni-relay .
-# Parola korumalı güvenli mod (Varsayılan Port 27850):
-docker run -d --name limoni-relay -p 27850:27850 -e RELAY_AUTH_TOKEN="gizli_anahtar_123" limoni-relay
+# Parola korumalı güvenli mod (Varsayılan Port 42069):
+docker run -d --name limoni-relay -p 42069:42069 -e RELAY_AUTH_TOKEN="gizli_anahtar_123" limoni-relay
 ```
 
 #### İstemcileri Kendi Korumalı Sunucunuza Bağlama:
@@ -295,18 +295,18 @@ Arkadaşlarınızın komut satırıyla uğraşmaması için doğrudan uygulama i
 - Herhangi bir ekranda **`F5`** kısayoluna basın.
 - Oda içindeyken sohbete **`/relay`** veya **`/server`** yazın.
 
-Açılan animasyonlu pencerede **WebSocket Adresini** (örn. `wss://funny-animal-1234.trycloudflare.com/ws` veya `ws://192.168.1.100:27850/ws`) ve sunucu şifresini yazıp **`[ Save & Connect ]`** (Türkçe arayüzde **`[ Kaydet & Bağlan ]`**) deyin. Ayarlar kalıcı olarak kaydedilir (`settings.json`).
+Açılan animasyonlu pencerede **WebSocket Adresini** (örn. `wss://funny-animal-1234.trycloudflare.com/ws` veya `ws://192.168.1.100:42069/ws`) ve sunucu şifresini yazıp **`[ Save & Connect ]`** (Türkçe arayüzde **`[ Kaydet & Bağlan ]`**) deyin. Ayarlar kalıcı olarak kaydedilir (`settings.json`).
 
 ##### 2. Komut Satırı veya Ortam Değişkenleri ile:
 ```bash
 # Komut satırı parametresi ile:
-./limoni-voice --relay ws://192.168.1.100:27850/ws --relay-token gizli_anahtar_123
+./limoni-voice --relay ws://192.168.1.100:42069/ws --relay-token gizli_anahtar_123
 
 # VEYA doğrudan URL içinde:
-./limoni-voice --relay "ws://192.168.1.100:27850/ws?token=gizli_anahtar_123"
+./limoni-voice --relay "ws://192.168.1.100:42069/ws?token=gizli_anahtar_123"
 
 # Alternatif olarak ortam değişkenleriyle:
-export LIMONI_RELAY_URL="ws://192.168.1.100:27850/ws"
+export LIMONI_RELAY_URL="ws://192.168.1.100:42069/ws"
 export LIMONI_RELAY_TOKEN="gizli_anahtar_123"
 ./limoni-voice
 ```
@@ -339,7 +339,7 @@ docker compose --profile tunnel up -d
 ##### 💻 Seçenek 3: Doğrudan `cloudflared` CLI ile
 ```bash
 # cloudflared yüklü ise terminalden tek satırla:
-cloudflared tunnel --url http://localhost:27850
+cloudflared tunnel --url http://localhost:42069
 ```
 
 ##### 🛑 Sunucu ve Tünelleri Durdurma
@@ -364,7 +364,7 @@ docker compose down --remove-orphans
 Relay penceresinde (`R`), `--relay` bayrağında ya da `LIMONI_RELAY_URL` içinde birden fazla relay'i virgülle yazın:
 
 ```bash
-./limoni-voice --relay "benim.relay.com, yedek.relay.com:27850"
+./limoni-voice --relay "benim.relay.com, yedek.relay.com:42069"
 ```
 
 İlki birincil relay'dir. Birincile ulaşamayan host odayı sıradakinde açar; bir relay'e ulaşamayan ya da odayı orada bulamayan katılımcı sıradakine sorar. Oda açıldıktan sonra kendi relay'inde kalır. Aynı odadaki herkes aynı relay'leri aynı sırayla yazmalıdır. Kendi parolası olan relay'in parolası adrese eklenir: `wss://yedek.relay.com/ws?token=parola`.
@@ -373,16 +373,16 @@ Relay penceresinde (`R`), `--relay` bayrağında ya da `LIMONI_RELAY_URL` içind
 
 Cloudflare Tunnel yalnızca **TCP/WebSocket** taşır. İki kişi doğrudan bağlanamadığında (ör. symmetric NAT veya CGNAT) ses tünel içindeki WebSocket relay'e düşer ve bu genellikle **~100+ ms** ekler. En düşük gecikme için:
 
-1. Relay'i bir VPS'te çalıştırın veya modeminizde **UDP 27850** portunu yönlendirin.
+1. Relay'i bir VPS'te çalıştırın veya modeminizde **UDP 42069** portunu yönlendirin.
 2. İstemcilere UDP relay adresini bildirin:
    ```bash
-   RELAY_UDP_PUBLIC_ADDR=203.0.113.10:27850 docker compose --profile tunnel up -d
+   RELAY_UDP_PUBLIC_ADDR=203.0.113.10:42069 docker compose --profile tunnel up -d
    ```
 3. Debug panelini (`F12`) açın veya sohbete `/net` yazın: peer yolu `Relay` yerine `P2P`, `P2P-v6` ya da `Relay-UDP` görünmelidir.
 
 | Ortam Değişkeni | Varsayılan | Açıklama |
 |-----------------|------------|----------|
-| `PORT` | `27850` | HTTP/WebSocket TCP portu |
+| `PORT` | `42069` | HTTP/WebSocket TCP portu |
 | `UDP_PORT` | `PORT` ile aynı | UDP relay portu (`0` / `off` kapatır) |
 | `RELAY_UDP_PUBLIC_ADDR` | – | UDP için duyurulan `host:port` (tünel arkasında zorunlu) |
 | `RELAY_AUTH_TOKEN` | – | İstemciler için isteğe bağlı parola; virgülle birden fazla verilebilir (ör. değiştirirken eski ve yeni) |

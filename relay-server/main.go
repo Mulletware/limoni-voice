@@ -3,7 +3,7 @@
 //
 // Environment:
 //
-//	PORT                   TCP port for HTTP/WebSocket (default 27850)
+//	PORT                   TCP port for HTTP/WebSocket (default 42069)
 //	UDP_PORT               UDP relay port (default: same as PORT, "0" or "off" disables)
 //	RELAY_UDP_PUBLIC_ADDR  host:port advertised to clients for UDP (use when the WebSocket
 //	                       hostname does not reach this machine directly, e.g. behind a tunnel)
@@ -41,7 +41,7 @@ func main() {
 	logger := newLogger()
 	slog.SetDefault(logger)
 
-	port := envOr("PORT", "27850")
+	port := envOr("PORT", "42069")
 	authToken := os.Getenv("RELAY_AUTH_TOKEN")
 	if authToken == "" {
 		authToken = os.Getenv("LIMONI_AUTH_TOKEN")

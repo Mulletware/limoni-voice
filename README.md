@@ -271,21 +271,23 @@ go build -o limoni-voice .
 
 ### Self-Hosted Relay Server (Docker)
 
-The relay server defaults to port **27850** (avoiding collision with common ports like 8080 and deterring port scanners). You can customize `PORT` in `.env` to any port you prefer.
-
-To protect your relay server from unauthorized access and bandwidth abuse, you can set an optional **Authentication Secret / Token (`RELAY_AUTH_TOKEN`)**:
-
 ```bash
-# Option 1: Using Docker Compose (Recommended)
-cp .env.example .env
-# Set PORT and RELAY_AUTH_TOKEN in .env
-docker compose up -d
-
-# Option 2: Using Standard Docker CLI
-docker build -t limoni-relay .
-# Token-protected secure mode (Default Port 27850):
-docker run -d --name limoni-relay -p 27850:27850 -e RELAY_AUTH_TOKEN="your_secret_key_123" limoni-relay
+cp .env.example .env          # edit the two lines marked "<-- EDIT"
+docker compose up -d --build
 ```
+
+That's it. The relay listens on port **42069** (`docker compose logs` shows it).
+
+| `.env` line | What it does |
+|---|---|
+| `RELAY_AUTH_TOKEN=` | empty = no password (fine at home). Set one to keep strangers out; clients then add `--relay-token <it>` |
+| `RELAY_DEFAULT_ROOM=` | set a name, e.g. `home`, and that room is **always open**, hosted by a silent member inside the relay: everyone joins with `--join home`, nobody opens a room or shares a code. Empty = off |
+
+**Point clients at it:** in the lobby press `R` (or `F5`), enter `ws://<server-ip>:42069/ws` and the token if any, *Save & Connect*. Or: `limoni-voice --relay ws://<server-ip>:42069/ws --join home`.
+
+**LAN:** works as is. `--lan` clients (no relay URL on the client) need `network_mode: host` on the service in `docker-compose.yml` and UDP 45454 + 50000–50050 open on the server.
+
+*Everything below is optional: exposing the relay to the internet, tunnels, backup relays, the Docker CLI.*
 
 #### Connecting Clients to Protected Relay:
 
@@ -300,13 +302,13 @@ In the animated dialog, configure the **WebSocket URL** and optional **Server Pa
 ##### 2. Via Command-Line Flags or Environment Variables:
 ```bash
 # Via command-line argument:
-./limoni-voice --relay ws://192.168.1.100:27850/ws --relay-token your_secret_key_123
+./limoni-voice --relay ws://192.168.1.100:42069/ws --relay-token your_secret_key_123
 
 # OR directly in the URL query string:
-./limoni-voice --relay "ws://192.168.1.100:27850/ws?token=your_secret_key_123"
+./limoni-voice --relay "ws://192.168.1.100:42069/ws?token=your_secret_key_123"
 
 # Alternatively, set via environment variables:
-export LIMONI_RELAY_URL="ws://192.168.1.100:27850/ws"
+export LIMONI_RELAY_URL="ws://192.168.1.100:42069/ws"
 export LIMONI_RELAY_TOKEN="your_secret_key_123"
 ./limoni-voice
 ```
@@ -338,7 +340,7 @@ docker compose --profile tunnel up -d
 
 ##### 💻 Option 3: Using the `cloudflared` CLI Directly
 ```bash
-cloudflared tunnel --url http://localhost:27850
+cloudflared tunnel --url http://localhost:42069
 ```
 
 ##### 🛑 Stopping Relay and Tunnels
@@ -363,7 +365,7 @@ docker compose down --remove-orphans
 Give several relays separated by commas, in the relay dialog (`R`), in `--relay` or in `LIMONI_RELAY_URL`:
 
 ```bash
-./limoni-voice --relay "my.relay.com, backup.relay.com:27850"
+./limoni-voice --relay "my.relay.com, backup.relay.com:42069"
 ```
 
 The first one is the primary. A host whose primary is unreachable opens the room on the next one; a joiner that cannot reach a relay, or does not find the room there, asks the next one. Once a room is open it stays on its relay. Everyone in a room should list the same relays in the same order. A relay with its own password takes it in the URL: `wss://backup.relay.com/ws?token=secret`.
@@ -372,16 +374,16 @@ The first one is the primary. A host whose primary is unreachable opens the room
 
 Cloudflare Tunnel only carries **TCP/WebSocket**. When two peers cannot connect directly (e.g. symmetric NAT or CGNAT), audio falls back to the WebSocket relay inside the tunnel, which typically adds **~100+ ms**. For the lowest latency:
 
-1. Run the relay on a VPS, or port-forward **UDP 27850** on your router.
+1. Run the relay on a VPS, or port-forward **UDP 42069** on your router.
 2. Tell clients where the UDP relay is reachable:
    ```bash
-   RELAY_UDP_PUBLIC_ADDR=203.0.113.10:27850 docker compose --profile tunnel up -d
+   RELAY_UDP_PUBLIC_ADDR=203.0.113.10:42069 docker compose --profile tunnel up -d
    ```
 3. Check the debug panel (`F12`) or type `/net` in chat: the peer path should show `P2P`, `P2P-v6` or `Relay-UDP` instead of `Relay`.
 
 | Env Variable | Default | Description |
 |--------------|---------|-------------|
-| `PORT` | `27850` | TCP port for HTTP/WebSocket |
+| `PORT` | `42069` | TCP port for HTTP/WebSocket |
 | `UDP_PORT` | same as `PORT` | UDP relay port (`0` / `off` disables it) |
 | `RELAY_UDP_PUBLIC_ADDR` | – | `host:port` advertised for UDP (required behind a tunnel) |
 | `RELAY_AUTH_TOKEN` | – | Optional shared secret for clients; several can be given separated by commas (e.g. the old and the new one while rotating) |
@@ -391,25 +393,6 @@ Cloudflare Tunnel only carries **TCP/WebSocket**. When two peers cannot connect 
 | `RELAY_DEFAULT_ROOM` | – | Keep this room open from an invisible host inside the relay; everyone joins it with `--join <room>` (see below) |
 | `RELAY_DEFAULT_ROOM_NICK` | `Server` | Name the members see for that host |
 | `RELAY_DEFAULT_ROOM_RELAY` | this relay | Where the host registers the room: a relay URL, or `lan` for LAN discovery only |
-
-#### 🏠 Always-On Room (No Code Sharing)
-
-For a household or a small team the relay can keep **one room always open** from an invisible host, so nobody opens a room and passes its code around: everyone simply joins it. Clients stay as they are.
-
-```bash
-# .env — any name; both of you join it
-RELAY_DEFAULT_ROOM=home
-docker compose up -d
-```
-
-```bash
-limoni-voice --relay ws://192.168.1.100:27850/ws --join home
-```
-
-The host is a silent, muted member that admits joiners and rekeys as they come and go; it holds the room's key like any host, so the relay still cannot decrypt anything. `LOG_LEVEL=debug` shows its log lines (`msg=room`).
-
-> [!NOTE]
-> `--lan` clients find the room through LAN discovery, which needs the container on the host's network (`network_mode: host` in `docker-compose.yml`) so its discovery answers and UDP voice ports are reachable. With the default bridge network, relay clients still find the room through `--relay`, and only the traffic to and from the silent host is relayed; member-to-member audio stays direct. One Limoni node per network namespace can listen for discovery (UDP 45454): the relay logs a warning when another node on the machine has it.
 
 ---
 

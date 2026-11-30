@@ -38,7 +38,7 @@ Usage:
 Flags:
   --relay <url>         Custom WebSocket relay URL for self-hosted servers; add backups after
                         commas, tried in order (e.g. --relay my.relay.com,backup.relay.com)
-                        Example: --relay ws://192.168.1.100:27850/ws
+                        Example: --relay ws://192.168.1.100:42069/ws
                         (Set to 'none' or 'off' to disable relay)
   --relay-token <token> Authentication token for password-protected relay servers
   --token <token>       Alias for --relay-token
@@ -73,7 +73,7 @@ Examples:
   limoni-voice --lan --peer 192.168.1.50
 
   # Connect using your self-hosted Docker relay server:
-  limoni-voice --relay ws://192.168.1.100:27850/ws
+  limoni-voice --relay ws://192.168.1.100:42069/ws
 
   # Connect to a password-protected self-hosted relay:
   limoni-voice --relay wss://yourdomain.com/ws --relay-token mysecret123`)
@@ -82,7 +82,7 @@ Examples:
 func main() {
 	terminalDropsBlocked = alacrittyOnWayland(os.Getenv) // before a relaunch puts WAYLAND_DISPLAY back
 	var (
-		flagRelay      = flag.String("relay", "", "Custom WebSocket relay URL (e.g. ws://192.168.1.100:27850/ws, or 'none' for LAN only)")
+		flagRelay      = flag.String("relay", "", "Custom WebSocket relay URL (e.g. ws://192.168.1.100:42069/ws, or 'none' for LAN only)")
 		flagRelayToken = flag.String("relay-token", "", "Authentication token for protected relay server (or set LIMONI_RELAY_TOKEN)")
 		flagToken      = flag.String("token", "", "Alias for -relay-token")
 		flagLAN        = flag.Bool("lan", false, "Force LAN-only offline mode (disables relay connection)")

@@ -23,3 +23,6 @@ screenshare/machelper/limoni-sck
 
 # Native macOS launcher (produced by CI)
 macos/build/
+
+# local relay settings, never commit
+.env

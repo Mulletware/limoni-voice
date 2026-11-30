@@ -11,6 +11,8 @@ WORKDIR /app
 COPY go.mod go.sum ./
 COPY vendor ./vendor
 COPY internal ./internal
+# The always-on room host is the client node, which needs screenshare.
+COPY screenshare ./screenshare
 COPY relay-server ./relay-server
 
 RUN CGO_ENABLED=0 GOOS=linux go build -mod=vendor -trimpath -ldflags="-w -s" -o /relay-server ./relay-server
@@ -20,6 +22,6 @@ RUN apk --no-cache add ca-certificates
 WORKDIR /app
 COPY --from=builder /relay-server ./relay-server
 
-EXPOSE 27850/tcp
-EXPOSE 27850/udp
+EXPOSE 42069/tcp
+EXPOSE 42069/udp
 CMD ["./relay-server"]
