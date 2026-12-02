@@ -79,6 +79,32 @@ func TestHeadlessHostWithoutRoomRefuses(t *testing.T) {
 	}
 }
 
+// The room host must keep its voice port: --lan-only joiners probe 50000-50005, so the
+// anti-tracking rotation (every 30 minutes by default) would strand them after the first hop.
+func TestHeadlessHostKeepsItsPort(t *testing.T) {
+	t.Setenv("LIMONI_HOP_INTERVAL", "300ms")
+	srv := relay.New(relay.Config{Logger: quietLogger()})
+	hs := httptest.NewServer(srv.Handler())
+	t.Cleanup(hs.Close)
+	host, err := startHeadlessHost(headlessConfig{
+		Room:     "home",
+		RelayURL: "ws" + strings.TrimPrefix(hs.URL, "http") + "/ws",
+		Logger:   quietLogger(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(host.Close)
+	before := host.Port
+	time.Sleep(1500 * time.Millisecond) // several rotation ticks
+	if host.AntiTrackingEnabled {
+		t.Fatal("anti-tracking port rotation is on for the room host")
+	}
+	if host.Port != before {
+		t.Fatalf("the room host rotated its port %d -> %d", before, host.Port)
+	}
+}
+
 func newMember(t *testing.T, id, nick, relayURL string) *p2p.P2PNode {
 	t.Helper()
 	n := p2p.NewP2PNode(id, nick, engine.NewAudioEngine())

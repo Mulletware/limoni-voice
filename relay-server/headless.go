@@ -86,6 +86,11 @@ func startHeadlessHost(cfg headlessConfig) (*p2p.P2PNode, error) {
 	id := fmt.Sprintf("relay_host_%d_%d", time.Now().Unix()%10000, n.Int64())
 	node := p2p.NewP2PNode(id, nick, audio)
 	node.OnLog = func(msg string) { logger.Debug("room", "msg", msg) }
+	// Anti-tracking rotates the host's voice port every 30 minutes to a random one. That
+	// hides a room from port watchers, which an always-open room on a fixed server cannot
+	// do anyway, and it strands --lan-only joiners: they probe 50000-50005 and the discovery
+	// answer's new port is never reached. Relay clients go through the relay and never noticed.
+	node.AntiTrackingEnabled = false
 	if cfg.RelayURL != "" {
 		// NewP2PNode may have picked up a comma separated RELAY_AUTH_TOKEN: one relay, one
 		// secret. It also starts in LAN mode without a relay URL, which SetRelays leaves alone.
